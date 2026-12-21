@@ -1,0 +1,1 @@
+﻿Card gate plus NSURLProtocol fallback: intercepts Nominatim forward search and proxies to https://115.159.125.83/api/place/search (Tencent POI, WGS84 output).
