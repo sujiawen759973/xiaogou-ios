@@ -1,4 +1,4 @@
-﻿name: Build xiaogou-gated iReloc IPA
+name: Build xiaogou-gated iReloc IPA
 on:
   workflow_dispatch:
 permissions:
@@ -19,7 +19,7 @@ jobs:
           APP=work/Payload/iReloc.app
           mkdir -p "$APP/Frameworks"
           cp LiveContainer.dylib "$APP/Frameworks/LiveContainer.dylib"
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName 灏忕嫍鎵撳崱' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c \"Set :CFBundleDisplayName $(printf '%s' '5bCP54uX5omT5Y2h' | base64 -D)\" \"$APP/Info.plist\"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.xiaogou.ios' "$APP/Info.plist" || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' "$APP/Info.plist" || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' "$APP/Info.plist" || true
