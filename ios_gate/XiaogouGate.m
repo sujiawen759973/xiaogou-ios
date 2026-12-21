@@ -64,7 +64,51 @@ static void checkLicense(NSString *notice) {
         if (![j[@"ok"] boolValue]) { showGate(j[@"message"] ?: @"授权已失效，请重新激活"); }
     });
 }
+@interface HXQTencentProtocol : NSURLProtocol
+@end
+@implementation HXQTencentProtocol
++ (BOOL)canInitWithRequest:(NSURLRequest *)request {
+    NSString *host = request.URL.host.lowercaseString;
+    return [host isEqualToString:@"nominatim.openstreetmap.org"] && [request.URL.path containsString:@"/search"] && [request valueForHTTPHeaderField:@"X-HXQ-Passthrough"].length == 0;
+}
++ (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request { return request; }
+- (void)startLoading {
+    NSURLComponents *c = [NSURLComponents componentsWithURL:self.request.URL resolvingAgainstBaseURL:NO];
+    NSString *q = nil;
+    for (NSURLQueryItem *it in c.queryItems) if ([it.name isEqualToString:@"q"]) q = it.value;
+    if (q.length == 0) { [self.client URLProtocol:self didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorBadURL userInfo:nil]]; return; }
+    NSURLComponents *ours = [NSURLComponents componentsWithString:@"http://115.159.125.83/api/place/search"];
+    ours.queryItems = @[[NSURLQueryItem queryItemWithName:@"q" value:q]];
+    NSURLRequest *creq = [NSURLRequest requestWithURL:ours.URL cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:9.0];
+    [[NSURLSession.sharedSession dataTaskWithRequest:creq completionHandler:^(NSData *data, NSURLResponse *response, NSError *err) {
+        NSInteger code = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (data.length && code == 200) {
+            NSHTTPURLResponse *ok = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type":@"application/json; charset=utf-8"}];
+            [self.client URLProtocol:self didReceiveResponse:ok cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+            [self.client URLProtocol:self didLoadData:data];
+            [self.client URLProtocolDidFinishLoading:self];
+            return;
+        }
+        NSMutableURLRequest *passthrough = self.request.mutableCopy;
+        [passthrough setValue:@"1" forHTTPHeaderField:@"X-HXQ-Passthrough"];
+        [[NSURLSession.sharedSession dataTaskWithRequest:passthrough completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) {
+            if (d.length && [r isKindOfClass:NSHTTPURLResponse.class]) {
+                [self.client URLProtocol:self didReceiveResponse:r cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+                [self.client URLProtocol:self didLoadData:d];
+                [self.client URLProtocolDidFinishLoading:self];
+            } else {
+                NSHTTPURLResponse *empty = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type":@"application/json"}];
+                [self.client URLProtocol:self didReceiveResponse:empty cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+                [self.client URLProtocol:self didLoadData:[@"[]" dataUsingEncoding:NSUTF8StringEncoding]];
+                [self.client URLProtocolDidFinishLoading:self];
+            }
+        }] resume];
+    }] resume];
+}
+- (void)stopLoading {}
+@end
 __attribute__((constructor)) static void xiaogou_init(void) {
+    [NSURLProtocol registerClass:[HXQTencentProtocol class]];
     dispatch_async(dispatch_get_main_queue(), ^{
         __block int tries = 0;
         NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:0.6 repeats:YES block:^(NSTimer *t) {
