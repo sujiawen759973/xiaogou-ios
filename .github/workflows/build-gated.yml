@@ -23,8 +23,8 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.xiaogou.ios' "$APP/Info.plist" || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' "$APP/Info.plist" || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' "$APP/Info.plist" || true
-          /usr/bin/python3 -m pip install --break-system-packages --quiet lief
-          /usr/bin/python3 - <<'PY'
+          python3 -m pip install --user --break-system-packages --quiet lief
+          python3 - <<'PY'
           import lief
           p='work/Payload/iReloc.app/iReloc'
           fat=lief.MachO.parse(p)
