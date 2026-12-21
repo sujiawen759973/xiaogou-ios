@@ -74,7 +74,7 @@ __attribute__((constructor)) static void xiaogou_init(void) {
         }];
         [[NSRunLoop mainRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
-            if (![topController isKindOfClass:UIAlertController.class]) checkLicense(nil);
+            if (![topController() isKindOfClass:UIAlertController.class]) checkLicense(nil);
         }];
     });
 }
